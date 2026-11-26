@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Credit Risk & Explainability Workbench</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+    </style>
+</head>
+<body class="bg-zinc-950 text-zinc-100 min-h-screen">
+
+    <!-- Top Navigation -->
+    <header class="border-b border-zinc-800 bg-zinc-900/90 backdrop-blur sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-6 py-4 flex flex-col md:flex-row justify-between items-center gap-4">
+            <div class="flex items-center gap-3">
+                <div class="p-2 bg-amber-950/80 border border-amber-800 rounded-lg text-amber-400">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+                    </svg>
+                </div>
+                <div>
+                    <span class="text-xs font-semibold uppercase tracking-wider text-amber-400 bg-amber-950/60 border border-amber-800 px-2.5 py-0.5 rounded-full">
+                        Python Flask + Scikit-Learn + NumPy GD ({{ metrics.dataset_rows }} Rows)
+                    </span>
+                    <h1 class="text-xl font-bold text-white mt-0.5">Credit Risk & Explainable Decision Workbench</h1>
+                </div>
+            </div>
+
+            <nav class="flex flex-wrap gap-1 bg-zinc-950 p-1 rounded-lg border border-zinc-800">
+                <button onclick="switchTab('scorer')" id="tab-scorer" class="px-4 py-2 text-sm rounded-md bg-amber-500 text-zinc-950 font-bold transition">Live Scorer & Explainability</button>
+                <button onclick="switchTab('gd')" id="tab-gd" class="px-4 py-2 text-sm font-medium rounded-md text-zinc-400 hover:text-white transition">Gradient Descent</button>
+                <button onclick="switchTab('dataset')" id="tab-dataset" class="px-4 py-2 text-sm font-medium rounded-md text-zinc-400 hover:text-white transition">Dataset & Model Metrics</button>
+            </nav>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-6 py-8">
+
+        <!-- TAB 1: LIVE SCORER, MOVING GAUGE & REJECTION REASONS -->
+        <section id="view-scorer" class="space-y-6">
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+                <!-- Applicant Sliders -->
+                <div class="lg:col-span-1 bg-zinc-900 border border-zinc-800 rounded-xl p-6 space-y-5">
+                    <div class="flex justify-between items-center border-b border-zinc-800 pb-3">
+                        <h2 class="text-lg font-semibold text-white">Applicant Parameters</h2>
+                        <button onclick="loadHighRiskPreset()" class="text-xs bg-rose-950/80 border border-rose-800 text-rose-300 px-2.5 py-1 rounded hover:bg-rose-900 transition">Test Rejected Case</button>
+                    </div>
+
+                    <div>
+                        <div class="flex justify-between text-sm mb-1.5">
+                            <span class="text-zinc-400">Annual Income (₹)</span>
+                            <span id="val-income" class="font-mono text-amber-400 font-bold">₹52,000</span>
+                        </div>
+                        <input type="range" id="input-income" min="15000" max="130000" step="1000" value="52000" oninput="requestPrediction()" class="w-full accent-amber-500">
+                    </div>
+
+                    <div>
+                        <div class="flex justify-between text-sm mb-1.5">
+                            <span class="text-zinc-400">Debt-to-Income (DTI) Ratio</span>
+                            <span id="val-dti" class="font-mono text-amber-400 font-bold">35%</span>
+                        </div>
+                        <input type="range" id="input-dti" min="10" max="80" step="1" value="35" oninput="requestPrediction()" class="w-full accent-amber-500">
+                    </div>
+
+                    <div>
+                        <div class="flex justify-between text-sm mb-1.5">
+                            <span class="text-zinc-400">Credit History (Years)</span>
+                            <span id="val-history" class="font-mono text-amber-400 font-bold">5.0 Yrs</span>
+                        </div>
+                        <input type="range" id="input-history" min="0.5" max="15" step="0.5" value="5.0" oninput="requestPrediction()" class="w-full accent-amber-500">
+                    </div>
+
+                    <div>
+                        <div class="flex justify-between text-sm mb-1.5">
+                            <span class="text-zinc-400">Requested Loan Amount (₹)</span>
+                            <span id="val-loan" class="font-mono text-amber-400 font-bold">₹15,000</span>
+                        </div>
+                        <input type="range" id="input-loan" min="3000" max="50000" step="1000" value="15000" oninput="requestPrediction()" class="w-full accent-amber-500">
+                    </div>
+
+                    <div>
+                        <div class="flex justify-between text-sm mb-1.5">
+                            <span class="text-zinc-400">Past Missed Payments</span>
+                            <span id="val-missed" class="font-mono text-amber-400 font-bold">0</span>
+                        </div>
+                        <input type="range" id="input-missed" min="0" max="6" step="1" value="0" oninput="requestPrediction()" class="w-full accent-amber-500">
+                    </div>
+
+                    <div class="pt-2 border-t border-zinc-800">
+                        <div class="flex justify-between text-sm mb-1.5">
+                            <span class="text-zinc-400">Bank Risk Cutoff Threshold</span>
+                            <span id="val-threshold" class="font-mono text-amber-400 font-bold">0.50</span>
+                        </div>
+                        <input type="range" id="input-threshold" min="0.20" max="0.80" step="0.05" value="0.50" oninput="requestPrediction()" class="w-full accent-amber-500">
+                    </div>
+                </div>
+
+                <!-- Right Column: Speedometer, Explainability & Feature Impacts -->
+                <div class="lg:col-span-2 space-y-6">
+
+                    <!-- Top Card: Probability + Moving Gauge + Math -->
+                    <div class="bg-zinc-900 border border-zinc-800 rounded-xl p-6 grid grid-cols-1 md:grid-cols-3 gap-6 items-center">
+                        <div>
+                            <span class="text-xs text-zinc-400 uppercase tracking-wider block">Default Probability</span>
+                            <div class="text-4xl font-extrabold text-white mt-2 font-mono" id="output-prob">--%</div>
+                            <div class="mt-4 inline-block px-3 py-1 rounded-full text-xs font-semibold" id="output-badge">Loading...</div>
+                        </div>
+
+                        <!-- Smooth Animated Speedometer Gauge -->
+                        <div class="flex flex-col items-center justify-center border-t md:border-t-0 md:border-l md:border-r border-zinc-800 pt-4 md:pt-0 px-2">
+                            <span class="text-xs text-zinc-400 uppercase tracking-wider mb-1">Live Risk Speedometer</span>
+                            <div class="w-48 h-28 relative">
+                                <canvas id="chart-gauge"></canvas>
+                            </div>
+                        </div>
+
+                        <!-- Live Backend Equation Values -->
+                        <div class="space-y-2 bg-zinc-950 p-4 rounded-lg border border-zinc-800 font-mono text-xs">
+                            <div class="text-zinc-400 border-b border-zinc-800 pb-1 font-sans">Python Model Output</div>
+                            <div>Log-Odds Score: <span id="math-z" class="text-amber-400 font-bold block">z = 0.000</span></div>
+                            <div>Sigmoid P(Default): <span id="math-sigmoid" class="text-amber-400 font-bold block">σ(z) = 0.000</span></div>
+                            <div>Rule: <span id="math-rule" class="text-zinc-300 block">P ≥ 0.50 → Rejected</span></div>
+                        </div>
+                    </div>
+
+                    <!-- WHY CANDIDATE IS NOT APPLICABLE (EXPLAINABILITY PANEL) -->
+                    <div id="explain-card" class="bg-zinc-900 border border-zinc-800 rounded-xl p-6">
+                        <div class="flex items-center justify-between border-b border-zinc-800 pb-3 mb-4">
+                            <h3 class="text-base font-semibold text-white">Decision Diagnostic & Ineligibility Explanation</h3>
+                            <span class="text-xs font-mono text-zinc-400">Adverse Action / XAI Engine</span>
+                        </div>
+                        <div id="reasons-container" class="space-y-2.5 text-sm"></div>
+                    </div>
+
+                    <!-- Feature Contribution Chart -->
+                    <div class="bg-zinc-900 border border-zinc-800 rounded-xl p-6">
+                        <h3 class="text-base font-semibold text-white mb-1">Feature Risk Contributions (w<sub>i</sub> &middot; z<sub>i</sub>)</h3>
+                        <p class="text-xs text-zinc-400 mb-4">Positive bars (Red) push the candidate toward rejection; Negative bars (Amber) reduce default risk.</p>
+                        <div class="h-52 relative">
+                            <canvas id="chart-weights"></canvas>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 2: REAL GRADIENT DESCENT OPTIMIZER -->
+        <section id="view-gd" class="hidden space-y-6">
+            <div class="bg-zinc-900 border border-zinc-800 rounded-xl p-6 flex flex-wrap gap-6 items-end justify-between">
+                <div>
+                    <h2 class="text-lg font-semibold text-white">Batch Gradient Descent on Binary Cross-Entropy</h2>
+                    <p class="text-sm text-zinc-400">Updates weights iteratively via <span class="font-mono text-amber-400">w := w - α &nabla;<sub>w</sub> J(w, b)</span> on the training split of <code class="text-zinc-300">credit_data.csv</code>.</p>
+                </div>
+                <div class="flex flex-wrap items-end gap-4">
+                    <div>
+                        <label class="text-xs text-zinc-400 block mb-1">Learning Rate (α)</label>
+                        <select id="gd-lr" class="bg-zinc-950 border border-zinc-700 text-white text-sm rounded-lg p-2 font-mono">
+                            <option value="0.01">0.01 (Slow)</option>
+                            <option value="0.1" selected>0.10 (Steady)</option>
+                            <option value="0.5">0.50 (Fast)</option>
+                            <option value="2.5">2.50 (High / Unstable)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="text-xs text-zinc-400 block mb-1">Epochs</label>
+                        <input type="number" id="gd-epochs" value="200" min="20" max="1000" step="20" class="bg-zinc-950 border border-zinc-700 text-white text-sm rounded-lg p-2 w-24 font-mono">
+                    </div>
+                    <button onclick="runGradientDescent()" class="bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold px-5 py-2 rounded-lg text-sm transition cursor-pointer">
+                        Run Gradient Descent
+                    </button>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div class="lg:col-span-2 bg-zinc-900 border border-zinc-800 rounded-xl p-6">
+                    <h3 class="text-base font-semibold text-white mb-4">Binary Cross-Entropy Loss J(w, b) Across Epochs</h3>
+                    <div class="h-64 relative">
+                        <canvas id="chart-gd-loss"></canvas>
+                    </div>
+                </div>
+
+                <div class="bg-zinc-900 border border-zinc-800 rounded-xl p-6 space-y-3 font-mono text-xs">
+                    <h3 class="text-base font-semibold text-white font-sans border-b border-zinc-800 pb-2">Gradient Descent Logs</h3>
+                    <div class="text-zinc-300">Initial Loss J(0): <span id="gd-init-loss" class="text-rose-400 font-bold">--</span></div>
+                    <div class="text-zinc-300">Final Loss J(w, b): <span id="gd-final-loss" class="text-emerald-400 font-bold">--</span></div>
+                    <div class="text-zinc-300">GD Test Accuracy: <span id="gd-test-acc" class="text-amber-400 font-bold">--</span></div>
+                    <div class="border-t border-zinc-800 pt-2 text-zinc-400 font-sans">Learned Weights (from w = 0):</div>
+                    <div id="gd-weights-list" class="space-y-1.5 text-zinc-200"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 3: DATASET PREVIEW & MODEL METRICS -->
+        <section id="view-dataset" class="hidden space-y-6">
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                <div class="bg-zinc-900 border border-zinc-800 rounded-xl p-5">
+                    <span class="text-xs text-zinc-400 uppercase">Dataset Records</span>
+                    <div class="text-2xl font-bold text-white mt-1 font-mono">{{ metrics.dataset_rows }}</div>
+                    <p class="text-xs text-zinc-500 mt-1">Stored in credit_data.csv</p>
+                </div>
+                <div class="bg-zinc-900 border border-zinc-800 rounded-xl p-5">
+                    <span class="text-xs text-zinc-400 uppercase">Test Accuracy</span>
+                    <div class="text-2xl font-bold text-amber-400 mt-1 font-mono">{{ metrics.accuracy }}%</div>
+                    <p class="text-xs text-zinc-500 mt-1">25% Held-Out Validation Split</p>
+                </div>
+                <div class="bg-zinc-900 border border-zinc-800 rounded-xl p-5">
+                    <span class="text-xs text-zinc-400 uppercase">Precision / Recall</span>
+                    <div class="text-2xl font-bold text-white mt-1 font-mono">{{ metrics.precision }}% / {{ metrics.recall }}%</div>
+                    <p class="text-xs text-zinc-500 mt-1">Default Detection Balance</p>
+                </div>
+                <div class="bg-zinc-900 border border-zinc-800 rounded-xl p-5">
+                    <span class="text-xs text-zinc-400 uppercase">Mean Income E[X]</span>
+                    <div class="text-2xl font-bold text-white mt-1 font-mono">₹{{ "{:,.0f}".format(metrics.mean_income) }}</div>
+                    <p class="text-xs text-zinc-500 mt-1">Dataset Default Rate: {{ metrics.default_rate }}%</p>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div class="bg-zinc-900 border border-zinc-800 rounded-xl p-6">
+                    <h3 class="text-base font-semibold text-white mb-4">Confusion Matrix (Test Set)</h3>
+                    <div class="grid grid-cols-2 gap-4 text-center font-mono">
+                        <div class="bg-emerald-950/40 border border-emerald-800 p-5 rounded-lg">
+                            <span class="text-xs text-emerald-400 block">True Negatives (TN)</span>
+                            <span class="text-3xl font-extrabold text-white mt-1 block">{{ metrics.tn }}</span>
+                        </div>
+                        <div class="bg-rose-950/40 border border-rose-800 p-5 rounded-lg">
+                            <span class="text-xs text-rose-400 block">False Positives (FP)</span>
+                            <span class="text-3xl font-extrabold text-white mt-1 block">{{ metrics.fp }}</span>
+                        </div>
+                        <div class="bg-amber-950/40 border border-amber-800 p-5 rounded-lg">
+                            <span class="text-xs text-amber-400 block">False Negatives (FN)</span>
+                            <span class="text-3xl font-extrabold text-white mt-1 block">{{ metrics.fn }}</span>
+                        </div>
+                        <div class="bg-amber-950/40 border border-amber-800 p-5 rounded-lg">
+                            <span class="text-xs text-amber-400 block">True Positives (TP)</span>
+                            <span class="text-3xl font-extrabold text-white mt-1 block">{{ metrics.tp }}</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-zinc-900 border border-zinc-800 rounded-xl p-6">
+                    <h3 class="text-base font-semibold text-white mb-4">Learned Logistic Regression Coefficients</h3>
+                    <div class="space-y-2.5 font-mono text-sm">
+                        {% for name, weight in metrics.weights.items() %}
+                        <div class="flex justify-between bg-zinc-950 px-4 py-2.5 rounded border border-zinc-800">
+                            <span class="text-zinc-300 font-sans">{{ name }}</span>
+                            <span class="{{ 'text-rose-400' if weight > 0 else 'text-emerald-400' }} font-bold">{{ "%+.3f"|format(weight) }}</span>
+                        </div>
+                        {% endfor %}
+                        <div class="flex justify-between bg-zinc-950 px-4 py-2.5 rounded border border-zinc-800">
+                            <span class="text-zinc-400 font-sans">Model Intercept (Bias b)</span>
+                            <span class="text-amber-400 font-bold">{{ "%+.3f"|format(metrics.bias) }}</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-zinc-900 border border-zinc-800 rounded-xl p-6 overflow-x-auto">
+                <h3 class="text-base font-semibold text-white mb-4">Sample Records from <code class="text-amber-400">credit_data.csv</code></h3>
+                <table class="w-full text-left text-sm font-mono">
+                    <thead class="text-xs text-zinc-400 uppercase border-b border-zinc-800">
+                        <tr>
+                            <th class="py-2 px-3">Annual Income</th>
+                            <th class="py-2 px-3">DTI Ratio</th>
+                            <th class="py-2 px-3">Credit History</th>
+                            <th class="py-2 px-3">Loan Amount</th>
+                            <th class="py-2 px-3">Missed Pmts</th>
+                            <th class="py-2 px-3">Default Label</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-zinc-800 text-zinc-300">
+                        {% for row in sample_rows %}
+                        <tr>
+                            <td class="py-2 px-3">₹{{ "{:,.0f}".format(row.annual_income) }}</td>
+                            <td class="py-2 px-3">{{ row.dti_ratio }}%</td>
+                            <td class="py-2 px-3">{{ row.credit_history }} yrs</td>
+                            <td class="py-2 px-3">₹{{ "{:,.0f}".format(row.loan_amount) }}</td>
+                            <td class="py-2 px-3">{{ row.missed_payments }}</td>
+                            <td class="py-2 px-3">
+                                {% if row.default == 1 %}
+                                <span class="text-rose-400 font-bold">1 (Default)</span>
+                                {% else %}
+                                <span class="text-emerald-400 font-bold">0 (Safe)</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+    </main>
+
+    <script>
+        let gaugeChart, weightChart, gdLossChart;
+        let displayedProb = 20;
+        let targetProb = 20;
+        let gdLoaded = false;
+
+        const gaugeNeedlePlugin = {
+            id: 'gaugeNeedle',
+            afterDatasetDraw(chart) {
+                if (chart.canvas.id !== 'chart-gauge') return;
+                const { ctx, chartArea: { top, left, width, height } } = chart;
+                ctx.save();
+
+                const angle = Math.PI + (displayedProb / 100) * Math.PI;
+                const cx = width / 2 + left;
+                const cy = height + top - 5;
+                const needleRadius = height - 14;
+
+                ctx.translate(cx, cy);
+                ctx.rotate(angle);
+                ctx.beginPath();
+                ctx.moveTo(0, -3.5);
+                ctx.lineTo(needleRadius, 0);
+                ctx.lineTo(0, 3.5);
+                ctx.fillStyle = '#f4f4f5';
+                ctx.fill();
+                ctx.rotate(-angle);
+
+                ctx.beginPath();
+                ctx.arc(0, 0, 7, 0, Math.PI * 2);
+                ctx.fillStyle = '#f59e0b';
+                ctx.fill();
+                ctx.lineWidth = 2;
+                ctx.strokeStyle = '#18181b';
+                ctx.stroke();
+                ctx.restore();
+            }
+        };
+        Chart.register(gaugeNeedlePlugin);
+
+        function animateNeedle() {
+            const diff = targetProb - displayedProb;
+            if (Math.abs(diff) > 0.1) {
+                displayedProb += diff * 0.15;
+                if (gaugeChart) gaugeChart.draw();
+            }
+            requestAnimationFrame(animateNeedle);
+        }
+        requestAnimationFrame(animateNeedle);
+
+        function switchTab(tabId) {
+            ['scorer', 'gd', 'dataset'].forEach(t => {
+                document.getElementById('view-' + t).classList.toggle('hidden', t !== tabId);
+                const btn = document.getElementById('tab-' + t);
+                if (t === tabId) {
+                    btn.classList.add('bg-amber-500', 'text-zinc-950', 'font-bold');
+                    btn.classList.remove('text-zinc-400');
+                } else {
+                    btn.classList.remove('bg-amber-500', 'text-zinc-950', 'font-bold');
+                    btn.classList.add('text-zinc-400');
+                }
+            });
+
+            if (tabId === 'gd') {
+                setTimeout(() => {
+                    if (gdLossChart) gdLossChart.resize();
+                    if (!gdLoaded) runGradientDescent();
+                }, 50);
+            }
+        }
+
+        function loadHighRiskPreset() {
+            document.getElementById('input-income').value = 26000;
+            document.getElementById('input-dti').value = 64;
+            document.getElementById('input-history').value = 1.0;
+            document.getElementById('input-loan').value = 32000;
+            document.getElementById('input-missed').value = 3;
+            requestPrediction();
+        }
+
+        async function requestPrediction() {
+            const payload = {
+                annual_income: parseFloat(document.getElementById('input-income').value),
+                dti_ratio: parseFloat(document.getElementById('input-dti').value),
+                credit_history: parseFloat(document.getElementById('input-history').value),
+                loan_amount: parseFloat(document.getElementById('input-loan').value),
+                missed_payments: parseFloat(document.getElementById('input-missed').value),
+                threshold: parseFloat(document.getElementById('input-threshold').value)
+            };
+
+            document.getElementById('val-income').innerText = '₹' + payload.annual_income.toLocaleString('en-IN');
+            document.getElementById('val-dti').innerText = payload.dti_ratio + '%';
+            document.getElementById('val-history').innerText = payload.credit_history.toFixed(1) + ' Yrs';
+            document.getElementById('val-loan').innerText = '₹' + payload.loan_amount.toLocaleString('en-IN');
+            document.getElementById('val-missed').innerText = payload.missed_payments;
+            document.getElementById('val-threshold').innerText = payload.threshold.toFixed(2);
+
+            const res = await fetch('/predict', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+            const data = await res.json();
+
+            targetProb = data.probability;
+            document.getElementById('output-prob').innerText = data.probability.toFixed(1) + '%';
+            document.getElementById('math-z').innerText = 'z = ' + data.z_score;
+            document.getElementById('math-sigmoid').innerText = 'σ(z) = ' + data.sigmoid;
+            document.getElementById('math-rule').innerText = `P ≥ ${payload.threshold.toFixed(2)} → Rejected`;
+
+            const badge = document.getElementById('output-badge');
+            badge.innerText = data.status;
+            if (data.decision_code === 'rejected') {
+                badge.className = 'mt-4 inline-block px-3 py-1 rounded-full text-xs font-semibold bg-rose-950/80 border border-rose-800 text-rose-400';
+            } else if (data.decision_code === 'review') {
+                badge.className = 'mt-4 inline-block px-3 py-1 rounded-full text-xs font-semibold bg-orange-950/80 border border-orange-800 text-orange-400';
+            } else {
+                badge.className = 'mt-4 inline-block px-3 py-1 rounded-full text-xs font-semibold bg-emerald-950/80 border border-emerald-800 text-emerald-400';
+            }
+
+            const reasonsBox = document.getElementById('reasons-container');
+            if (data.reasons.length > 0) {
+                reasonsBox.innerHTML = data.reasons.map(r => `
+                    <div class="flex items-start gap-2.5 bg-rose-950/30 border border-rose-900/70 text-rose-200 p-3 rounded-lg">
+                        <span class="text-rose-400 font-bold mt-0.5">&#9888;</span>
+                        <span>${r}</span>
+                    </div>
+                `).join('');
+            } else {
+                reasonsBox.innerHTML = `
+                    <div class="flex items-start gap-2.5 bg-emerald-950/30 border border-emerald-900/70 text-emerald-200 p-3 rounded-lg">
+                        <span class="text-emerald-400 font-bold mt-0.5">&#10003;</span>
+                        <span>Candidate meets all financial stability thresholds with low default probability (${data.probability.toFixed(1)}%).</span>
+                    </div>
+                `;
+            }
+
+            if (weightChart) {
+                weightChart.data.labels = data.contributions.map(c => c.feature);
+                weightChart.data.datasets[0].data = data.contributions.map(c => c.impact);
+                weightChart.data.datasets[0].backgroundColor = data.contributions.map(c => c.impact > 0 ? '#f43f5e' : '#f59e0b');
+                weightChart.update();
+            }
+        }
+
+        async function runGradientDescent() {
+            const lr = parseFloat(document.getElementById('gd-lr').value);
+            const epochs = parseInt(document.getElementById('gd-epochs').value, 10);
+
+            const res = await fetch('/train-gd', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ lr, epochs })
+            });
+            const data = await res.json();
+            gdLoaded = true;
+
+            document.getElementById('gd-init-loss').innerText = data.initial_loss;
+            document.getElementById('gd-final-loss').innerText = data.diverged ? 'Diverged (α too high)' : data.final_loss;
+            document.getElementById('gd-test-acc').innerText = data.diverged ? 'N/A' : data.gd_test_accuracy + '%';
+
+            const weightsContainer = document.getElementById('gd-weights-list');
+            if (data.diverged) {
+                weightsContainer.innerHTML = `<div class="text-rose-400 font-sans">Step size caused loss divergence. Lower α (e.g., 0.10) to converge.</div>`;
+            } else {
+                const rows = Object.entries(data.weights).map(([feat, wVal]) => `
+                    <div class="flex justify-between bg-zinc-950 px-2.5 py-1.5 rounded border border-zinc-800">
+                        <span class="text-zinc-300 font-sans">${feat}</span>
+                        <span class="text-amber-400 font-bold">${wVal >= 0 ? '+' : ''}${wVal}</span>
+                    </div>
+                `);
+                rows.push(`
+                    <div class="flex justify-between bg-zinc-950 px-2.5 py-1.5 rounded border border-zinc-800">
+                        <span class="text-zinc-400 font-sans">Bias (b)</span>
+                        <span class="text-amber-400 font-bold">${data.bias >= 0 ? '+' : ''}${data.bias}</span>
+                    </div>
+                `);
+                weightsContainer.innerHTML = rows.join('');
+            }
+
+            if (gdLossChart) {
+                gdLossChart.data.labels = data.epochs;
+                gdLossChart.data.datasets[0].data = data.losses;
+                gdLossChart.update();
+            }
+        }
+
+        window.onload = function() {
+            gaugeChart = new Chart(document.getElementById('chart-gauge').getContext('2d'), {
+                type: 'doughnut',
+                data: {
+                    labels: ['Low Risk', 'Medium Risk', 'High Risk'],
+                    datasets: [{
+                        data: [35, 30, 35],
+                        backgroundColor: ['#10b981', '#f59e0b', '#f43f5e'],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    rotation: -90,
+                    circumference: 180,
+                    cutout: '72%',
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false }, tooltip: { enabled: false } }
+                }
+            });
+
+            weightChart = new Chart(document.getElementById('chart-weights').getContext('2d'), {
+                type: 'bar',
+                data: {
+                    labels: [],
+                    datasets: [{ label: 'Log-Odds Contribution', data: [], backgroundColor: [] }]
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        x: { grid: { color: '#27272a' }, ticks: { color: '#a1a1aa' } },
+                        y: { grid: { color: '#27272a' }, ticks: { color: '#e4e4e7' } }
+                    }
+                }
+            });
+
+            gdLossChart = new Chart(document.getElementById('chart-gd-loss').getContext('2d'), {
+                type: 'line',
+                data: {
+                    labels: [],
+                    datasets: [{
+                        label: 'Binary Cross-Entropy Loss J(w, b)',
+                        data: [],
+                        borderColor: '#f59e0b',
+                        backgroundColor: 'rgba(245, 158, 11, 0.12)',
+                        fill: true,
+                        tension: 0.25
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        x: { title: { display: true, text: 'Epoch', color: '#a1a1aa' }, grid: { color: '#27272a' }, ticks: { color: '#a1a1aa' } },
+                        y: { title: { display: true, text: 'Loss J(w, b)', color: '#a1a1aa' }, grid: { color: '#27272a' }, ticks: { color: '#a1a1aa' } }
+                    }
+                }
+            });
+
+            requestPrediction();
+        };
+    </script>
+</body>
+</html>
