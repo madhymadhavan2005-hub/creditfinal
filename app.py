@@ -184,7 +184,7 @@ def generate_explanations(input_row, scaled_row, prob, threshold):
         )
     if input_row["annual_income"] < 32000:
         reasons.append(
-            f"Low Annual Income (₹{input_row['annual_income']:,.0f}): Below dataset borrower median (₹{df['annual_income'].median():,.0f}), reducing repayment buffer."
+            f"Low Annual Income (${input_row['annual_income']:,.0f}): Below dataset borrower median (${df['annual_income'].median():,.0f}), reducing repayment buffer."
         )
     if input_row["credit_history"] < 2.0:
         reasons.append(
@@ -192,7 +192,7 @@ def generate_explanations(input_row, scaled_row, prob, threshold):
         )
     if input_row["loan_amount"] > input_row["annual_income"] * 0.65:
         reasons.append(
-            f"Excessive Loan-to-Income Burden: Requested loan (₹{input_row['loan_amount']:,.0f}) exceeds 65% of annual income."
+            f"Excessive Loan-to-Income Burden: Requested loan (${input_row['loan_amount']:,.0f}) exceeds 65% of annual income."
         )
 
     top_risk_drivers = sorted(contributions, key=lambda x: x["impact"], reverse=True)
