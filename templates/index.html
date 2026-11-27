@@ -52,8 +52,8 @@
 
                     <div>
                         <div class="flex justify-between text-sm mb-1.5">
-                            <span class="text-zinc-400">Annual Income (₹)</span>
-                            <span id="val-income" class="font-mono text-amber-400 font-bold">₹52,000</span>
+                            <span class="text-zinc-400">Annual Income ($)</span>
+                            <span id="val-income" class="font-mono text-amber-400 font-bold">$52,000</span>
                         </div>
                         <input type="range" id="input-income" min="15000" max="130000" step="1000" value="52000" oninput="requestPrediction()" class="w-full accent-amber-500">
                     </div>
@@ -76,8 +76,8 @@
 
                     <div>
                         <div class="flex justify-between text-sm mb-1.5">
-                            <span class="text-zinc-400">Requested Loan Amount (₹)</span>
-                            <span id="val-loan" class="font-mono text-amber-400 font-bold">₹15,000</span>
+                            <span class="text-zinc-400">Requested Loan Amount ($)</span>
+                            <span id="val-loan" class="font-mono text-amber-400 font-bold">$15,000</span>
                         </div>
                         <input type="range" id="input-loan" min="3000" max="50000" step="1000" value="15000" oninput="requestPrediction()" class="w-full accent-amber-500">
                     </div>
@@ -215,7 +215,7 @@
                 </div>
                 <div class="bg-zinc-900 border border-zinc-800 rounded-xl p-5">
                     <span class="text-xs text-zinc-400 uppercase">Mean Income E[X]</span>
-                    <div class="text-2xl font-bold text-white mt-1 font-mono">₹{{ "{:,.0f}".format(metrics.mean_income) }}</div>
+                    <div class="text-2xl font-bold text-white mt-1 font-mono">${{ "{:,.0f}".format(metrics.mean_income) }}</div>
                     <p class="text-xs text-zinc-500 mt-1">Dataset Default Rate: {{ metrics.default_rate }}%</p>
                 </div>
             </div>
@@ -276,10 +276,10 @@
                     <tbody class="divide-y divide-zinc-800 text-zinc-300">
                         {% for row in sample_rows %}
                         <tr>
-                            <td class="py-2 px-3">₹{{ "{:,.0f}".format(row.annual_income) }}</td>
+                            <td class="py-2 px-3">${{ "{:,.0f}".format(row.annual_income) }}</td>
                             <td class="py-2 px-3">{{ row.dti_ratio }}%</td>
                             <td class="py-2 px-3">{{ row.credit_history }} yrs</td>
-                            <td class="py-2 px-3">₹{{ "{:,.0f}".format(row.loan_amount) }}</td>
+                            <td class="py-2 px-3">${{ "{:,.0f}".format(row.loan_amount) }}</td>
                             <td class="py-2 px-3">{{ row.missed_payments }}</td>
                             <td class="py-2 px-3">
                                 {% if row.default == 1 %}
@@ -387,10 +387,10 @@
                 threshold: parseFloat(document.getElementById('input-threshold').value)
             };
 
-            document.getElementById('val-income').innerText = '₹' + payload.annual_income.toLocaleString('en-IN');
+            document.getElementById('val-income').innerText = '$' + payload.annual_income.toLocaleString('en-US');
             document.getElementById('val-dti').innerText = payload.dti_ratio + '%';
             document.getElementById('val-history').innerText = payload.credit_history.toFixed(1) + ' Yrs';
-            document.getElementById('val-loan').innerText = '₹' + payload.loan_amount.toLocaleString('en-IN');
+            document.getElementById('val-loan').innerText = '$' + payload.loan_amount.toLocaleString('en-US');
             document.getElementById('val-missed').innerText = payload.missed_payments;
             document.getElementById('val-threshold').innerText = payload.threshold.toFixed(2);
 
